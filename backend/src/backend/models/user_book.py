@@ -46,7 +46,7 @@ class UserBook(Base):
         DateTime(timezone=True),
         onupdate=func.now(),
         nullable=True
-    ), 
+    )
 
     user: Mapped[str] = relationship("User", lazy="select") 
     book: Mapped[str] = relationship("Book", lazy="select")
