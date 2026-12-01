@@ -45,7 +45,7 @@ const buildReviewPayload = (formData, bookProps) => {
       title: bookProps.title,
       first_publish_year: bookProps.first_publish_year,
       cover_i: bookProps.cover_i,
-      genres: genresBook.value,
+      genres: genresBook.value ?? [],
       authors: bookProps.authors,
     },
     review: {
@@ -70,8 +70,11 @@ const sendBookReview = async () => {
   try {
     await api.post("/books/catalog", dataToSend);
     formBookReview.value = { ...INITIAL_REVIEW_FORM };
-  } catch (e) {
-    console.error("Error en la petición:", e.response?.data || error.message);
+  } catch (error) {
+    console.error(
+      "Error en la petición:",
+      error.response?.data || error.message,
+    );
   }
 };
 
