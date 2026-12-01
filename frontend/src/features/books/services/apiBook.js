@@ -1,31 +1,34 @@
-// src/features/books/services/apiBooks.js
+// src/features/books/services/apiBook.js
 
+import axios from "axios";
 import { api } from "../../../api/axios";
 
-const BASE_URL = "https://openlibrary.org";
+const OPEN_LIBRARY_URL = "https://openlibrary.org";
+
+// Instancia dedicada a la API externa de Open Library.
+// No usa la instancia `api` para no enviar credenciales ni el token de la app.
+const openLibraryApi = axios.create({
+  baseURL: OPEN_LIBRARY_URL,
+  headers: {
+    Accept: "application/json",
+  },
+});
+
+// Elimina parámetros vacíos para no enviar filtros sin valor al backend.
+const cleanParams = (params) =>
+  Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) => value !== "" && value !== null && value !== undefined,
+    ),
+  );
 
 export const apiBooks = {
   getTrendingBooks: async () => {
-    try {
-      const response = await fetch(`${BASE_URL}/trending/now.json?limit=12`, {
-        headers: {
-          Accept: "application/json",
-        },
-      });
+    const { data } = await openLibraryApi.get("/trending/now.json", {
+      params: { limit: 12 },
+    });
 
-      if (!response.ok) {
-        throw new Error("Error HTTP: ", response.status);
-      }
-
-      const data = await response.json();
-
-      return data?.works || [];
-
-      return data;
-    } catch (e) {
-      console.error("Error al traer los libros en tendencia: ", e);
-      throw e;
-    }
+    return data?.works || [];
   },
 
   getImageUrl: (coverId, size = "M") => {
@@ -35,62 +38,39 @@ export const apiBooks = {
   searchBooks: async (query, page = 1, limit = 12) => {
     if (!query || !query.trim()) return { data: [], totalPages: 0 };
 
-    try {
-      const search_params = new URLSearchParams({
+    const { data } = await openLibraryApi.get("/search.json", {
+      params: {
         q: query.trim(),
         page,
         limit,
-      });
+      },
+    });
 
-      const response = await fetch(`${BASE_URL}/search.json?${search_params}`);
+    const totalBooks = data.numFound || 0;
 
-      if (!response.ok) {
-        throw new Error("Error HTTP: ", response.status);
-      }
-
-      const data = await response.json();
-      const totalBooks = data.numFound || 0;
-      const totalPages = Math.ceil(totalBooks / limit);
-
-      return {
-        data: data?.docs || [],
-        totalPages,
-      };
-    } catch (e) {
-      console.error("Error al buscar el libro ", e);
-      throw e;
-    }
+    return {
+      data: data?.docs || [],
+      totalPages: Math.ceil(totalBooks / limit),
+    };
   },
 
   getGenresByBook: async (bookKey) => {
-    try {
-      const response = await fetch(`${BASE_URL}${bookKey}.json`);
-      const data = await response.json();
-      if (!data.subjects) return [];
+    const { data } = await openLibraryApi.get(`${bookKey}.json`);
 
-      const genres = data.subjects.flatMap((subjectString) =>
-        subjectString.split(",").map((genre) => genre.trim()),
-      );
+    if (!data.subjects) return [];
 
-      console.log(genres);
-
-      return genres;
-    } catch (e) {
-      console.error(
-        "Hubo un error al conseguir los géneros del libro desde la API EXTERNA ",
-        e,
-      );
-      return [];
-    }
+    return data.subjects.flatMap((subjectString) =>
+      subjectString
+        .split(",")
+        .map((genre) => genre.trim())
+        .filter(Boolean),
+    );
   },
 
   getAllMyGenres: async () => {
-    try {
-      const { data } = await api.get("http://127.0.0.1:8000/genres");
-      return data;
-    } catch (e) {
-      console.error("Hubo un error al traer los géneros de los libros");
-    }
+    const { data } = await api.get("/genres");
+
+    return data;
   },
 
   getMyCatalogLibraryBooks: async ({
@@ -100,69 +80,29 @@ export const apiBooks = {
     genre_id = "",
     order_by = "",
   }) => {
-    try {
-      const params = {
-        page,
-        limit,
-      };
+    const { data } = await api.get("/books/library", {
+      params: cleanParams({ page, limit, search, genre_id, order_by }),
+    });
 
-      if (search) params.search = search;
-      if (genre_id) params.genre_id = genre_id;
-      if (order_by) params.order_by = order_by;
-
-      const { data } = await api.get(`http://127.0.0.1:8000/books/library`, {
-        params,
-      });
-
-      return data;
-    } catch (e) {
-      console.error(
-        "Hubo un error al traer el catalogo de mi libreria de libros.",
-      );
-      throw e;
-    }
+    return data;
   },
-  getMyYearsReaded: async () => {
-    try {
-      const response = await fetch("http://127.0.0.1:8000/books/metrics/years");
-      if (!response.ok) {
-        throw new Error("Error HTTP: ", response.status);
-      }
 
-      return await response.json();
-    } catch (e) {
-      console.error("Hubo un error al traer los años de lectura: ", e);
-    }
+  getMyYears: async () => {
+    const { data } = await api.get("/books/years");
+
+    return data;
   },
+
   getMyMetrics: async ({
     year = "",
     status = "",
-    first_date = "",
+    start_date = "",
     end_date = "",
   }) => {
-    try {
-      const params = new URLSearchParams();
-      if (year) params.append("year", year);
-      if (status) params.append("status", status);
-      if (first_date) params.append("first_date", first_date);
-      if (end_date) params.append("end_date", end_date);
+    const { data } = await api.get("/books/metrics", {
+      params: cleanParams({ year, status, start_date, end_date }),
+    });
 
-      const queryString = params.toString() ? `?${params.toString()}` : "";
-
-      const response = await fetch(
-        `http://127.0.0.1:8000/books/metrics${queryString}`,
-      );
-      if (!response.ok) {
-        throw new Error("Error HTTP: ", response.status);
-      }
-
-      const data = await response.json();
-      console.log(data);
-
-      return data;
-    } catch (e) {
-      console.error("Hubo un error al traer los años de lectura: ", e);
-      throw e;
-    }
+    return data;
   },
 };
