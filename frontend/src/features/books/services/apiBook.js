@@ -105,4 +105,18 @@ export const apiBooks = {
 
     return data;
   },
+
+  getMyTierLists: async (media_type = "") => {
+    const { data } = await api.get("/tierlists", {
+      params: cleanParams({ media_type }),
+    });
+
+    return data;
+  },
+
+  createNewTierList: async (newTierList) => {
+    const { data } = await api.post("/tierlists", newTierList);
+
+    return data;
+  },
 };
