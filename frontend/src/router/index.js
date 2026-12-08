@@ -11,6 +11,7 @@ import BookCatalog from "../features/books/views/BookCatalog.vue";
 import LoginView from "../features/login/views/LoginView.vue";
 import { useAuth } from "../stores/auth.js";
 import BookTierList from "../features/books/views/BookTierList.vue";
+import BookTierListDetail from "../features/books/views/BookTierListDetail.vue";
 
 const routes = [
   {
@@ -46,6 +47,12 @@ const routes = [
     path: "/books/tierlist",
     name: "Books Tierlist",
     component: BookTierList,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/books/tierlist/:tierlistId",
+    name: "Books Tierlist Detail",
+    component: BookTierListDetail,
     meta: { requiresAuth: true },
   },
   {
