@@ -119,4 +119,10 @@ export const apiBooks = {
 
     return data;
   },
+
+  getTierListById: async (tierlistId) => {
+    const { data } = await api.get(`/tierlists/${tierlistId}`);
+
+    return data;
+  },
 };

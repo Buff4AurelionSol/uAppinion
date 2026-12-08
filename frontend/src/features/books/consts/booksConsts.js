@@ -63,3 +63,26 @@ export const MONTH_NAMES = [
   "Nov",
   "Dic",
 ];
+
+export const INITIAL_BOOK_TIERS = [
+  {
+    tier: "S",
+    position: 1,
+  },
+  {
+    tier: "A",
+    position: 2,
+  },
+  {
+    tier: "B",
+    position: 3,
+  },
+  {
+    tier: "C",
+    position: 4,
+  },
+  {
+    tier: "D",
+    position: 5,
+  },
+];
