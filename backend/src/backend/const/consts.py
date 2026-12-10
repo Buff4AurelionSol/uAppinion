@@ -6,4 +6,12 @@ statusesValues = ["read", "reading", "plan_to_read", "dropped"]
 # de models/tierlist.py y con las rutas del frontend.
 tierListMediaTypes = ("books", "movies", "animes", "series")
 
-DEFAULT_TIER_LABEL = "Sin clasificar"
+# Tiers iniciales creados automaticamente al crear una tier list.
+# Colores inspirados en TierMaker (S rojo -> D verde).
+DEFAULT_TIER_PRESETS = [
+    {"label": "S", "color": "#FF7F7F", "rank": 0},
+    {"label": "A", "color": "#FFBF7F", "rank": 1},
+    {"label": "B", "color": "#FFDF7F", "rank": 2},
+    {"label": "C", "color": "#FFFF7F", "rank": 3},
+    {"label": "D", "color": "#BFFF7F", "rank": 4},
+]
