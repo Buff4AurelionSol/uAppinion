@@ -52,8 +52,8 @@ class TierListCreate(BaseModel):
     media_type: MediaType
     description: str | None = None
     is_public: bool = False
-    # El frontend tambien envia el id del tier "Sin clasificar" creado al alta.
-    default_tier_id: str = Field(min_length=1, max_length=36)
+    # Campo legado: el frontend aun lo envia; el backend no crea tier por defecto.
+    default_tier_id: str | None = Field(default=None, max_length=36)
     tiers: list[TierCreate] = Field(default_factory=list)
 
 

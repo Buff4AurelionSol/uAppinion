@@ -5,13 +5,15 @@ independiente del medio: las particularidades de libros, peliculas, etc.,
 se resuelven en ``media_resolvers``.
 """
 
+from uuid import uuid4
+
 from fastapi import HTTPException, status
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from backend.const.consts import DEFAULT_TIER_LABEL
+from backend.const.consts import DEFAULT_TIER_PRESETS
 from backend.models.tierlist import TierList
 from backend.models.tierlist_entries import TierListEntry
 from backend.models.tierlist_tier import TierListTier
@@ -161,16 +163,7 @@ async def create_tier_list(
     payload: TierListCreate,
     db: AsyncSession,
 ) -> TierList:
-    """Crea la lista y su tier por defecto (mas los tiers que envie el cliente)."""
-
-    if any(tier.id == payload.default_tier_id for tier in payload.tiers):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El id del tier por defecto no puede repetirse",
-        )
-
-    # El tier por defecto va al final para no chocar con ranks personalizados.
-    default_rank = max((tier.rank for tier in payload.tiers), default=-1) + 1
+    """Crea la lista con los 5 tiers iniciales (S-D)."""
 
     tier_list = TierList(
         id=payload.id,
@@ -180,24 +173,16 @@ async def create_tier_list(
         description=payload.description,
         is_public=payload.is_public,
     )
-    tier_list.tiers.append(
-        TierListTier(
-            id=payload.default_tier_id,
-            tier_list_id=payload.id,
-            label=DEFAULT_TIER_LABEL,
-            color=None,
-            rank=default_rank,
-            is_default=True,
-        )
-    )
-    for tier in payload.tiers:
+
+    # Tiers iniciales fijos: S, A, B, C, D (colores estilo TierMaker).
+    for preset in DEFAULT_TIER_PRESETS:
         tier_list.tiers.append(
             TierListTier(
-                id=tier.id,
+                id=str(uuid4()),
                 tier_list_id=payload.id,
-                label=tier.label,
-                color=tier.color,
-                rank=tier.rank,
+                label=preset["label"],
+                color=preset["color"],
+                rank=preset["rank"],
             )
         )
 
@@ -355,7 +340,7 @@ async def delete_tier(
     tier_id: str,
     db: AsyncSession,
 ) -> dict[str, str]:
-    """Borra un tier y recoloca sus entradas en el tier por defecto."""
+    """Borra un tier y sus entradas."""
 
     tier_list = await _get_owned_list(user_id, tier_list_id, db)
     tier = await _get_tier(tier_list.id, tier_id, db)
@@ -366,30 +351,9 @@ async def delete_tier(
             detail="No se puede eliminar el tier por defecto",
         )
 
-    default_tier = await db.scalar(
-        select(TierListTier).where(
-            TierListTier.tier_list_id == tier_list.id,
-            TierListTier.is_default.is_(True),
-        )
-    )
-    if not default_tier:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="La lista no tiene un tier por defecto",
-        )
-
-    await db.execute(
-        update(TierListEntry)
-        .where(
-            TierListEntry.tier_list_id == tier_list.id,
-            TierListEntry.tier_id == tier.id,
-        )
-        .values(tier_id=default_tier.id)
-    )
-    await db.flush()
     await db.delete(tier)
     await db.commit()
-    return {"message": "Tier eliminado; sus entradas pasaron al tier por defecto"}
+    return {"message": "Tier eliminado"}
 
 
 async def update_items(
