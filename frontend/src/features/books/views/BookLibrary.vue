@@ -86,42 +86,40 @@ watch(
 </script>
 
 <template>
-  <div class="dark:bg-black/90 w-full flex-1">
-    <header class="p-4">
-      <h2 class="text-3xl font-bold dark:text-white">Mi biblioteca</h2>
-      <div
-        class="flex items-center gap-1 text-gray-400 dark:text-gray-400 mt-0.5"
-      >
+  <div class="page-container">
+    <header class="mb-4">
+      <h2 class="page-title">Mi biblioteca</h2>
+      <div class="mt-1 flex items-center gap-2 text-sm text-app-text-muted">
         <p>{{ totalBooks }} libros</p>
-        <p class="relative -top-1">.</p>
+        <span aria-hidden="true">·</span>
         <p>{{ totalPagesRead }} páginas</p>
       </div>
-      <div class="flex gap-2 items-center mt-2">
+      <div class="mt-4 flex items-end gap-3">
         <input
           v-model="searchBookInLibrary"
           placeholder="Buscar por título o autor"
-          class="h-10 flex-1 w-full border border-gray-300 dark:border-gray-400 focus:outline-gray-300 dark:focus:outline-gray-400 focus:outline-2 focus:outline-offset-2 p-2 rounded-md transition-all text-black dark:text-white dark:bg-gray-800"
+          class="input-base min-w-[240px] flex-1"
         />
         <Select
           :values="genresValues"
           labelSelect=""
           v-model="filters.genreFilter"
-          class="w-56 h-10"
+          class="h-10 w-56"
         />
         <Select
           :values="ORDER_BY_VALUES"
           labelSelect=""
           v-model="filters.order_by"
-          class="w-56 h-10"
+          class="h-10 w-56"
         />
       </div>
     </header>
-    <div v-if="isLoadingBooks" class="text-black dark:text-white mt-4 ml-2">
+    <div v-if="isLoadingBooks" class="text-sm text-app-text-muted">
       <p>Están cargando los libros...</p>
     </div>
     <section
       v-else
-      class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3 mt-2 mx-2"
+      class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3"
     >
       <BookCard
         v-for="review in reviews"
@@ -135,7 +133,7 @@ watch(
     </section>
     <section
       v-if="totalPages > 1"
-      class="flex justify-center items-center gap-4 mt-2"
+      class="mt-4 flex items-center justify-center gap-4"
     >
       <Pagination
         :currentPage="page"

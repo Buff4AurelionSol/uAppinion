@@ -1,2 +1,214 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Design tokens (single source of truth).
+  Light values are the default; dark overrides apply when `.dark` is on <html>.
+  These sit after Vuetify's styles (import order in main.js) so our base wins.
+*/
+:root {
+  --app-bg: #f3f4f6;          /* gray-100 */
+  --app-bg-subtle: #e5e7eb;    /* gray-200 */
+  --app-surface: #ffffff;
+  --app-surface-2: #f9fafb;    /* gray-50 */
+  --app-surface-muted: #e5e7eb;/* gray-200 */
+  --app-border: #d1d5db;       /* gray-300 */
+  --app-border-strong: #9ca3af;/* gray-400 */
+  --app-text: #1f2937;         /* gray-800 */
+  --app-text-muted: #4b5563;   /* gray-600 */
+  --app-text-subtle: #6b7280;  /* gray-500 */
+  --app-primary: #0284c7;      /* sky-600 */
+  --app-primary-hover: #0369a1;/* sky-700 */
+  --app-primary-soft: #e0f2fe; /* sky-100 */
+  --app-danger: #dc2626;
+  --app-danger-soft: #fee2e2;
+  --app-success: #059669;
+  --app-warning: #d97706;
+  --app-radius: 0.5rem;
+  --app-radius-lg: 0.75rem;
+  --app-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.dark {
+  --app-bg: #0a0a0a;
+  --app-bg-subtle: #111827;    /* gray-900 */
+  --app-surface: #1f2937;      /* gray-800 */
+  --app-surface-2: #111827;    /* gray-900 */
+  --app-surface-muted: #374151;/* gray-700 */
+  --app-border: #4b5563;       /* gray-600 */
+  --app-border-strong: #6b7280;/* gray-500 */
+  --app-text: #f3f4f6;         /* gray-100 */
+  --app-text-muted: #d1d5db;   /* gray-300 */
+  --app-text-subtle: #9ca3af;  /* gray-400 */
+  --app-primary: #38bdf8;      /* sky-400 */
+  --app-primary-hover: #7dd3fc;/* sky-300 */
+  --app-primary-soft: rgba(56, 189, 248, 0.15);
+  --app-danger: #f87171;
+  --app-danger-soft: rgba(127, 29, 29, 0.35);
+  --app-success: #34d399;
+  --app-warning: #fbbf24;
+  --app-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+}
+
+/* Map tokens to Tailwind v4 theme utilities (bg-app-bg, text-app-text, etc.) */
+@theme inline {
+  --color-app-bg: var(--app-bg);
+  --color-app-bg-subtle: var(--app-bg-subtle);
+  --color-app-surface: var(--app-surface);
+  --color-app-surface-2: var(--app-surface-2);
+  --color-app-surface-muted: var(--app-surface-muted);
+  --color-app-border: var(--app-border);
+  --color-app-border-strong: var(--app-border-strong);
+  --color-app-text: var(--app-text);
+  --color-app-text-muted: var(--app-text-muted);
+  --color-app-text-subtle: var(--app-text-subtle);
+  --color-app-primary: var(--app-primary);
+  --color-app-primary-hover: var(--app-primary-hover);
+  --color-app-primary-soft: var(--app-primary-soft);
+  --color-app-danger: var(--app-danger);
+  --color-app-danger-soft: var(--app-danger-soft);
+  --color-app-success: var(--app-success);
+  --color-app-warning: var(--app-warning);
+  --font-sans: "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  #app {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+  }
+
+  /* Keep Vuetify's app wrapper aligned with our theme tokens. */
+  .v-application,
+  .v-application__wrap {
+    min-height: 100%;
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--font-sans);
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+@layer components {
+  .page-container {
+    width: 100%;
+    flex: 1 1 0%;
+    padding: 1.5rem;
+  }
+
+  .page-title {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+    font-weight: 700;
+    color: var(--app-text);
+    letter-spacing: -0.01em;
+  }
+
+  .page-subtitle {
+    margin-top: 0.25rem;
+    font-size: 0.95rem;
+    line-height: 1.4rem;
+    color: var(--app-text-muted);
+  }
+
+  .surface-card {
+    background-color: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-lg);
+    box-shadow: var(--app-shadow);
+  }
+
+  .input-base {
+    width: 100%;
+    height: 2.5rem;
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface);
+    color: var(--app-text);
+    border-radius: var(--app-radius);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
+  }
+
+  .input-base::placeholder {
+    color: var(--app-text-subtle);
+  }
+
+  .input-base:focus {
+    outline: 2px solid color-mix(in srgb, var(--app-primary) 35%, transparent);
+    outline-offset: 1px;
+    border-color: var(--app-primary);
+  }
+
+  .input-base:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: var(--app-surface-muted);
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: var(--app-radius);
+    background-color: var(--app-primary);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 150ms, opacity 150ms;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--app-primary-hover);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border-radius: var(--app-radius);
+    background-color: var(--app-surface-muted);
+    color: var(--app-text);
+    border: 1px solid var(--app-border);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 150ms, opacity 150ms;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    filter: brightness(0.97);
+  }
+}

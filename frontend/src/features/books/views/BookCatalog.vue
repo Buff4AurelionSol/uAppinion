@@ -79,20 +79,20 @@ watch(isOpenModal, (isOpen) => {
 </script>
 
 <template>
-  <div class="dark:bg-black/90 w-full flex-1">
-    <section>
+  <div class="page-container">
+    <section class="mb-4">
       <input
         placeholder="El señor de los anillos..."
         v-model="searchQuery"
-        class="h-10 w-1/2 mt-2 border border-gray-300 dark:border-gray-400 focus:outline-gray-300 dark:focus:outline-gray-400 focus:outline-2 focus:outline-offset-2 ml-2 p-2 rounded-md transition-all text-black dark:text-white"
+        class="input-base max-w-xl"
       />
     </section>
 
-    <div v-if="isLoadingBooks" class="text-black dark:text-white mt-4 ml-2">
+    <div v-if="isLoadingBooks" class="text-sm text-app-text-muted">
       <p>Están cargando los libros...</p>
     </div>
 
-    <div v-else-if="isErrorBooks" class="text-red-500 mt-4 ml-2">
+    <div v-else-if="isErrorBooks" class="mt-2 text-sm text-red-500">
       <p v-if="debounceSearch.trim()">
         Error con el servidor al buscar los libros.
       </p>
@@ -100,7 +100,7 @@ watch(isOpenModal, (isOpen) => {
     </div>
     <section
       v-else
-      class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3 mt-2 mx-2"
+      class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3"
     >
       <BookCard
         v-for="book in booksToDisplay"
@@ -112,7 +112,7 @@ watch(isOpenModal, (isOpen) => {
     </section>
     <section
       v-if="debounceSearch.trim() && totalPagesRef > 1"
-      class="flex justify-center items-center gap-4 mt-2"
+      class="mt-4 flex items-center justify-center gap-4"
     >
       <Pagination
         :currentPage="page"

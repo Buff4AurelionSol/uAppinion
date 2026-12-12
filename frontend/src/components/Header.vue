@@ -34,159 +34,133 @@ const handleLogout = async () => {
 
 <template>
   <header
-    class="flex w-full h-16 px-6 justify-between items-center gap-2 bg-gray-200 dark:bg-gray-800"
+    class="flex h-16 w-full items-center justify-between gap-2 border-b border-app-border bg-app-surface/95 px-6 backdrop-blur"
   >
-    <div class="flex">
-      <h2 class="text-2xl font-semibold text-black dark:text-white">
+    <div class="flex items-center">
+      <h2 class="text-2xl font-semibold tracking-tight text-app-text">
         uAppinnion
       </h2>
     </div>
 
     <nav class="flex flex-1 items-center justify-end gap-4">
       <ul
-        class="flex items-center gap-2 rounded-lg p-1.5 bg-gray-300 dark:bg-gray-600"
+        class="flex items-center gap-1 rounded-lg border border-app-border bg-app-surface-muted p-1"
       >
-        <li class="flex items-center w-auto">
+        <li class="flex items-center">
           <router-link
-            class="flex items-center justify-between gap-2.5 w-auto text-sm rounded-lg transition-colors hover:text-black dark:hover:text-white"
+            class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors"
             :class="[
               isMediaActive('books')
-                ? 'bg-gray-100 dark:bg-gray-700 p-1.5 dark:text-white'
-                : 'text-gray-400 dark:text-gray-400',
+                ? 'bg-app-surface text-app-text shadow-sm'
+                : 'text-app-text-subtle hover:text-app-text',
             ]"
             :to="`/books/${currentView}`"
           >
-            <BookOpen
-              stroke-width="2"
-              class="text-gray-500 dark:text-gray-400"
-            />
+            <BookOpen :size="18" stroke-width="2" />
             Libros
           </router-link>
         </li>
         <li class="flex items-center">
           <router-link
-            class="flex items-center justify-between gap-2.5 w-auto text-sm rounded-lg transition-colors hover:text-black dark:hover:text-white"
+            class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors"
             :class="[
               isMediaActive('movies')
-                ? 'bg-gray-100 dark:bg-gray-700 p-1.5 dark:text-white'
-                : 'text-gray-400 dark:text-gray-400',
+                ? 'bg-app-surface text-app-text shadow-sm'
+                : 'text-app-text-subtle hover:text-app-text',
             ]"
             :to="`/movies/${currentView}`"
           >
-            <Clapperboard
-              stroke-width="2"
-              class="text-gray-500 dark:text-gray-400"
-            />Peliculas
+            <Clapperboard :size="18" stroke-width="2" />
+            Peliculas
           </router-link>
         </li>
-
         <li class="flex items-center">
           <router-link
-            class="flex items-center justify-between gap-2.5 w-auto text-sm rounded-lg transition-colors hover:text-black dark:hover:text-white"
+            class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors"
             :class="[
               isMediaActive('animes')
-                ? 'bg-gray-100 dark:bg-gray-700 p-1.5 dark:text-white'
-                : 'text-gray-400 dark:text-gray-400',
+                ? 'bg-app-surface text-app-text shadow-sm'
+                : 'text-app-text-subtle hover:text-app-text',
             ]"
             :to="`/animes/${currentView}`"
           >
-            <Tv
-              class="text-gray-500 dark:text-gray-400"
-              stroke-width="2"
-            />Animes
+            <Tv :size="18" stroke-width="2" />
+            Animes
           </router-link>
         </li>
       </ul>
 
       <ul
-        class="flex items-center gap-2 rounded-lg p-1.5 bg-gray-300 dark:bg-gray-600"
+        class="flex items-center gap-1 rounded-lg border border-app-border bg-app-surface-muted p-1"
       >
         <li>
           <router-link
             :to="`/${currentMedia}/catalog`"
-            class="block p-1 rounded-md transition-colors group"
-            :class="{
-              'bg-white shadow-sm dark:bg-gray-700': isViewActive('catalog'),
-            }"
-            ><Search
-              stroke-width="2"
-              :class="[
-                'text-gray-500',
-                isViewActive('catalog')
-                  ? 'dark:text-gray-400'
-                  : 'dark:text-gray-500',
-                'group-hover:text-gray-400',
-              ]"
-          /></router-link>
+            class="block rounded-md p-1.5 transition-colors"
+            :class="
+              isViewActive('catalog')
+                ? 'bg-app-surface text-app-text shadow-sm'
+                : 'text-app-text-subtle hover:text-app-text'
+            "
+            title="Explorar"
+          >
+            <Search :size="20" stroke-width="2" />
+          </router-link>
         </li>
         <li>
           <router-link
             :to="`/${currentMedia}/library`"
-            class="block p-1 rounded-md transition-colors group"
-            :class="{
-              'bg-white shadow-sm dark:bg-gray-700': isViewActive('library'),
-            }"
-            ><Library
-              stroke-width="2"
-              :class="[
-                'text-gray-500',
-                isViewActive('library')
-                  ? 'dark:text-gray-400'
-                  : 'dark:text-gray-500',
-                'group-hover:text-gray-400',
-              ]"
-          /></router-link>
+            class="block rounded-md p-1.5 transition-colors"
+            :class="
+              isViewActive('library')
+                ? 'bg-app-surface text-app-text shadow-sm'
+                : 'text-app-text-subtle hover:text-app-text'
+            "
+            title="Biblioteca"
+          >
+            <Library :size="20" stroke-width="2" />
+          </router-link>
         </li>
         <li>
           <router-link
             :to="`/${currentMedia}/metrics`"
-            class="block p-1 rounded-md transition-colors group"
-            :class="{
-              'bg-white shadow-sm dark:bg-gray-700': isViewActive('metrics'),
-            }"
-            ><ChartLine
-              stroke-width="2"
-              :class="[
-                'text-gray-500',
-                isViewActive('metrics')
-                  ? 'dark:text-gray-400'
-                  : 'dark:text-gray-500',
-                'group-hover:text-gray-400',
-              ]"
-            />
+            class="block rounded-md p-1.5 transition-colors"
+            :class="
+              isViewActive('metrics')
+                ? 'bg-app-surface text-app-text shadow-sm'
+                : 'text-app-text-subtle hover:text-app-text'
+            "
+            title="Metricas"
+          >
+            <ChartLine :size="20" stroke-width="2" />
           </router-link>
         </li>
         <li>
           <router-link
             :to="`/${currentMedia}/tierlist`"
-            class="block p-1 rounded-md transition-colors group"
-            :class="{
-              'bg-white shadow-sm dark:bg-gray-700': isViewActive('tierlist'),
-            }"
-            ><LayoutList
-              stroke-width="2"
-              :class="[
-                'text-gray-500',
-                isViewActive('tierlist')
-                  ? 'dark:text-gray-400'
-                  : 'dark:text-gray-500',
-                'group-hover:text-gray-400',
-              ]"
-            />
+            class="block rounded-md p-1.5 transition-colors"
+            :class="
+              isViewActive('tierlist')
+                ? 'bg-app-surface text-app-text shadow-sm'
+                : 'text-app-text-subtle hover:text-app-text'
+            "
+            title="Tier lists"
+          >
+            <LayoutList :size="20" stroke-width="2" />
           </router-link>
         </li>
       </ul>
     </nav>
 
-    <div class="flex items-center gap-1">
+    <div class="flex items-center gap-2">
       <button
         type="button"
-        title="Cerrar sesión"
+        title="Cerrar sesion"
         @click="handleLogout"
-        class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-300 hover:text-black dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white"
+        class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-app-text-muted transition-colors hover:bg-app-surface-muted hover:text-app-text"
       >
-        <LogOut stroke-width="2" class="h-4 w-4" />
-        <span class="hidden sm:inline">Cerrar sesión</span>
+        <LogOut :size="18" stroke-width="2" />
+        <span class="hidden sm:inline">Cerrar sesion</span>
       </button>
       <ThemeSwitch />
     </div>

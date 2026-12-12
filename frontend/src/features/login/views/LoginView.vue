@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref } from "vue";
 import { INITIAL_LOGIN_DATA } from "../consts/const";
 import { useAuth } from "../../../stores/auth";
@@ -6,17 +6,19 @@ import { useRouter } from "vue-router";
 
 const loginData = ref({ ...INITIAL_LOGIN_DATA });
 const isLoadingLogin = ref(false);
+const errorMessage = ref("");
 const authStore = useAuth();
 const router = useRouter();
 
 const handleLoginSubmit = async () => {
+  errorMessage.value = "";
   try {
     isLoadingLogin.value = true;
     await authStore.sendLoginData(loginData.value);
     loginData.value = { ...INITIAL_LOGIN_DATA };
     router.push({ name: "Books Catalog" });
   } catch (e) {
-    throw e;
+    errorMessage.value = "No se pudo iniciar sesion. Revisa tus credenciales.";
   } finally {
     isLoadingLogin.value = false;
   }
@@ -24,58 +26,60 @@ const handleLoginSubmit = async () => {
 </script>
 
 <template>
-  <div class="flex items-center justify-center flex-1 p-4">
+  <div class="flex min-h-screen flex-1 items-center justify-center bg-app-bg p-4 text-app-text">
     <section
-      class="flex flex-col gap-4 p-8 w-full max-w-md items-center bg-white dark:bg-gray-900 shadow-xl border border-gray-200 rounded-md"
+      class="surface-card flex w-full max-w-md flex-col items-center gap-5 p-8"
     >
-      <header class="flex flex-col items-start w-full">
-        <div class="flex flex-col gap-2">
-          <h2 class="font-bold text-xl text-black dark:text-gray-100">
-            Bienvenido de nuevo
-          </h2>
-          <p class="text-sm text-gray-500 dark:text-gray-300">
-            ¡Inicia sesión para acceder a tu biblioteca o comenzar a hacer
-            reseñas!
-          </p>
-        </div>
+      <header class="flex w-full flex-col items-start">
+        <p class="text-sm font-semibold text-app-primary">uAppinnion</p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-app-text">
+          Bienvenido de nuevo
+        </h2>
+        <p class="mt-1 text-sm text-app-text-muted">
+          Inicia sesion para acceder a tu biblioteca y continuar con tus resenas.
+        </p>
       </header>
-      <form
-        @submit.prevent="handleLoginSubmit"
-        class="w-full flex flex-col gap-2"
-      >
-        <div class="w-full">
-          <div>
-            <label class="flex flex-col gap-2">
-              <span class="text-gray-500 dark:text-gray-300"
-                >Correo electrónico</span
-              >
-              <input
-                type="email"
-                class="border w-full h-8 border-gray-300 dark:border-gray-400 focus:outline-gray-300 focus:outline-2 dark:focus:outline-gray-400 focus:outline-offset-2 p-3 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 text-sm"
-                v-model="loginData.email"
-              />
-            </label>
-          </div>
-          <div>
-            <label class="flex flex-col gap-2">
-              <span class="text-gray-500 dark:text-gray-300">Contraseña</span>
-              <input
-                type="password"
-                class="border w-full h-8 border-gray-300 dark:border-gray-400 focus:outline-gray-300 focus:outline-2 dark:focus:outline-gray-400 focus:outline-offset-2 p-3 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 text-sm"
-                v-model="loginData.password"
-              />
-            </label>
-          </div>
-        </div>
-        <button type="submit" class="w-full bg-sky-400 px-2 py-2 rounded-md">
-          <span class="font-medium text-gray-100">{{
-            isLoadingLogin ? "Iniciando..." : "Inciar Sesión"
-          }}</span>
+
+      <form @submit.prevent="handleLoginSubmit" class="flex w-full flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-app-text-muted">Correo electronico</span>
+          <input
+            type="email"
+            required
+            autocomplete="email"
+            class="input-base"
+            v-model="loginData.email"
+            placeholder="tu@correo.com"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-app-text-muted">Contrasena</span>
+          <input
+            type="password"
+            required
+            autocomplete="current-password"
+            class="input-base"
+            v-model="loginData.password"
+            placeholder="Tu contrasena"
+          />
+        </label>
+
+        <p
+          v-if="errorMessage"
+          class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {{ errorMessage }}
+        </p>
+
+        <button type="submit" class="btn-primary w-full" :disabled="isLoadingLogin">
+          <span>{{ isLoadingLogin ? "Iniciando..." : "Iniciar sesion" }}</span>
         </button>
       </form>
-      <p>¿No tienes una cuenta?</p>
-      <p>Registrate aquí</p>
+
+      <p class="text-sm text-app-text-subtle">
+        No tienes una cuenta? <span class="font-medium text-app-primary">Registrate aqui</span>
+      </p>
     </section>
   </div>
-  <div></div>
 </template>

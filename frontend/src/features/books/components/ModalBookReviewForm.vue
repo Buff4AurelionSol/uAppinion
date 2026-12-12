@@ -1,6 +1,6 @@
-<script setup>
-import { api } from "../../../api/axios.js";
+﻿<script setup>
 import { apiBooks } from "../services/apiBook.js";
+import { api } from "../../../api/axios.js";
 import Modal from "../../../components/Modal.vue";
 import Select from "../../../components/Select.vue";
 import {
@@ -25,7 +25,7 @@ const props = defineProps({
 const isOpenModal = defineModel();
 const formBookReview = ref({ ...INITIAL_REVIEW_FORM });
 
-const { data: genresBook, isLoading } = useQuery({
+const { data: genresBook } = useQuery({
   queryKey: ["genres", () => props.bookKey],
   queryFn: () => apiBooks.getGenresByBook(props.bookKey),
   enabled: computed(() => !!props.bookKey && isOpenModal.value),
@@ -70,11 +70,9 @@ const sendBookReview = async () => {
   try {
     await api.post("/books/catalog", dataToSend);
     formBookReview.value = { ...INITIAL_REVIEW_FORM };
+    isOpenModal.value = false;
   } catch (error) {
-    console.error(
-      "Error en la petición:",
-      error.response?.data || error.message,
-    );
+    console.error("Error en la peticion:", error.response?.data || error.message);
   }
 };
 
@@ -87,14 +85,13 @@ watch(isOpenModal, (isOpen) => {
 
 <template>
   <Modal v-model="isOpenModal">
-    <div class="flex items-baseline mb-3 gap-2">
-      <h3 class="text-black dark:text-white font-bold text-xl leading-tight">
-        {{ props?.title }}
-      </h3>
-      <span class="text-gray-500 dark:text-gray-400 text-lg shrink-0">
+    <div class="mb-4 flex items-baseline gap-2 pr-8">
+      <h3 class="text-xl font-bold leading-tight text-app-text">{{ props?.title }}</h3>
+      <span class="shrink-0 text-base text-app-text-muted">
         {{ props?.first_publish_year }}
       </span>
     </div>
+
     <form @submit.prevent="sendBookReview">
       <div class="grid grid-cols-3 items-start gap-3">
         <Select
@@ -109,69 +106,53 @@ watch(isOpenModal, (isOpen) => {
           :values="formatsValues"
           labelSelect="Formato"
         />
+
         <div
-          class="col-start-3 row-span-4 w-24 h-40 shrink-0 rounded-md overflow-hidden relative justify-self-end"
+          class="relative col-start-3 row-span-4 h-40 w-24 shrink-0 justify-self-end overflow-hidden rounded-md bg-app-surface-muted"
         >
           <img
             v-if="props?.cover_i"
             :src="apiBooks.getImageUrl(props.cover_i, 'M')"
             :alt="props?.title"
-            class="h-full w-full object-cover rounded-md absolute inset-0"
+            class="absolute inset-0 h-full w-full rounded-md object-cover"
           />
+          <div v-else class="flex h-full w-full items-center justify-center p-2 text-center text-xs text-app-text-subtle">
+            Sin portada
+          </div>
         </div>
-        <label class="relative col-span-1 row-start-2">
-          <span class="text-black dark:text-white">Fecha de inicio</span>
-          <input
-            v-model="formBookReview.start_date"
-            type="date"
-            class="border w-full h-8 border-gray-300 dark:border-gray-400 focus:outline-gray-300 focus:outline-2 dark:focus:outline-gray-400 focus:outline-offset-2 p-3 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 text-sm"
-          />
-        </label>
-        <label class="relative col-span-1 row-start-2">
-          <span class="text-black dark:text-white">Fecha de fin</span>
-          <input
-            v-model="formBookReview.finish_date"
-            type="date"
-            class="border w-full h-8 border-gray-300 dark:border-gray-400 focus:outline-gray-300 focus:outline-2 dark:focus:outline-gray-400 focus:outline-offset-2 p-3 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 text-sm"
-          />
+
+        <label class="col-span-1 row-start-2 flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-app-text-muted">Fecha de inicio</span>
+          <input v-model="formBookReview.start_date" type="date" class="input-base" />
         </label>
 
-        <label class="relative col-span-1 row-start-3">
-          <input
-            v-model="formBookReview.num_pages"
-            type="number"
-            class="border w-full h-8 border-gray-300 dark:border-gray-400 focus:outline-gray-300 focus:outline-2 dark:focus:outline-gray-400 focus:outline-offset-2 p-3 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 text-sm peer"
-          />
-
-          <span
-            class="text-black dark:text-white absolute left-0 top-2 ml-3 tracking-wide pointer-events-none peer-focus:text-gray-400 peer-focus:text-sm peer-focus:-translate-y-5 duration-200 bg-white dark:bg-gray-800 text-sm"
-            >N. Páginas</span
-          >
+        <label class="col-span-1 row-start-2 flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-app-text-muted">Fecha de fin</span>
+          <input v-model="formBookReview.finish_date" type="date" class="input-base" />
         </label>
-        <textarea
-          v-model="formBookReview.text_review"
-          placeholder="Agrega una reseña aquí... (opcional)"
-          class="row-start-4 col-span-2 w-full min-h-24 max-h-44 border border-gray-300 dark:border-gray-400 focus:outline-gray-300 dark:focus:outline-gray-400 focus:outline-2 focus:outline-offset-2 p-3 rounded-md transition-all text-black dark:text-white resize-none field-sizing-content appearance-none dark:bg-gray-800 overflow-y-auto"
-          autocomplete="off"
-        ></textarea>
 
-        <label
-          class="col-span-1 row-start-3 cursor-pointer flex items-center self-center gap-2"
-        >
-          <input
-            type="checkbox"
-            class="w-4 h-4"
-            v-model="formBookReview.is_reread"
-          />
-          <span class="text-black dark:text-white text-sm">¿Es relectura?</span>
+        <label class="col-span-1 row-start-3 flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-app-text-muted">N. Paginas</span>
+          <input v-model="formBookReview.num_pages" type="number" min="1" class="input-base" placeholder="0" />
         </label>
-        <div class="col-span-2">
-          <button
-            type="submit"
-            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-md transition-colors text-sm"
-          >
-            Guardar Reseña
-          </button>
+
+        <label class="col-span-1 row-start-3 flex cursor-pointer items-center gap-2 self-end pb-2">
+          <input type="checkbox" class="h-4 w-4 accent-sky-600" v-model="formBookReview.is_reread" />
+          <span class="text-sm text-app-text">Es relectura?</span>
+        </label>
+
+        <label class="col-span-2 row-start-4 flex flex-col gap-1.5">
+          <span class="text-sm font-medium text-app-text-muted">Resena (opcional)</span>
+          <textarea
+            v-model="formBookReview.text_review"
+            placeholder="Agrega una resena aqui..."
+            class="input-base h-auto min-h-24 max-h-44 resize-y overflow-y-auto py-2"
+            autocomplete="off"
+          ></textarea>
+        </label>
+
+        <div class="col-span-2 mt-1">
+          <button type="submit" class="btn-primary w-full">Guardar resena</button>
         </div>
       </div>
     </form>

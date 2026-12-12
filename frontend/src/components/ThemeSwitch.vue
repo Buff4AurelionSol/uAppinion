@@ -9,12 +9,11 @@ const themeRef = useTheme();
 <template>
   <button
     @click="themeRef.toggleTheme"
-    class="group flex items-center justify-center h-10 w-10 rounded-full bg-gray-300 dark:bg-gray-600"
+    class="group flex h-10 w-10 items-center justify-center rounded-full border border-app-border bg-app-surface-muted text-app-text-muted transition-colors hover:text-app-text"
+    :title="themeRef.theme.value === 'light' ? 'Activar modo oscuro' : 'Activar modo claro'"
+    aria-label="Cambiar tema"
   >
-    <Moon
-      class="text-gray-400 hover:text-gray-700"
-      v-if="themeRef.theme.value === 'light'"
-    />
-    <Sun class="text-gray-400 hover:text-gray-100" v-else />
+    <Moon :size="18" v-if="themeRef.theme.value === 'light'" />
+    <Sun :size="18" v-else />
   </button>
 </template>

@@ -14,15 +14,15 @@ const selectModelValue = defineModel();
 </script>
 
 <template>
-  <label class="flex flex-col gap-1.5">
+  <label class="flex h-full flex-col" :class="labelSelect ? 'gap-1.5' : ''">
     <span
       v-if="labelSelect"
-      class="text-xs font-medium text-gray-600 dark:text-gray-300"
+      class="text-xs font-medium text-app-text-muted"
       >{{ labelSelect }}</span
     >
     <select
       v-model="selectModelValue"
-      class="w-full h-full border border-gray-300 dark:border-gray-400 focus:outline-gray-300 dark:focus:outline-gray-400 focus:outline-2 focus:outline-offset-2 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 px-2 py-1.5 text-sm"
+      class="min-h-10 h-full w-full rounded-md border border-app-border bg-app-surface px-2 py-1.5 text-sm text-app-text transition-all focus:border-sky-500 focus:outline-2 focus:outline-offset-2 focus:outline-sky-300/40"
     >
       <option
         v-for="item in values"

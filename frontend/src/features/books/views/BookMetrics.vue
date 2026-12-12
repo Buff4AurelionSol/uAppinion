@@ -61,7 +61,7 @@ const { data: myYearsData, isLoading: isLoadingYearsData } = useQuery({
 });
 
 const yearWithAll = computed(() => {
-  return ["Todos", ...myYearsData.value, "Periodo personalizado"];
+  return ["Todos", ...(myYearsData.value || []), "Periodo personalizado"];
 });
 
 const isCustomPeriod = computed(
@@ -117,47 +117,53 @@ const formatPeriodData = (periodArray, keyValueData = "total") => {
     };
   }
 
-  const categories = data.map((item) => item.period);
-  const seriesData = data.map((item) => item[keyValueData] ?? 0);
+  const sorted = [...data]
+    .map((item) => ({
+      period: item?.period == null || String(item.period).trim() === "" ? "Sin fecha" : String(item.period).trim(),
+      value: Number(item?.[keyValueData] ?? 0),
+    }))
+    .sort((a, b) => {
+      if (a.period === "Sin fecha") return 1;
+      if (b.period === "Sin fecha") return -1;
+      return a.period.localeCompare(b.period);
+    });
+  const categories = sorted.map((item) => item.period);
+  const seriesData = sorted.map((item) => item.value);
   return { categories, seriesData };
 };
 
 const getBaseChartOptions = (categories) => {
-  const textColor = theme.value === "dark" ? "#d1d5dc" : "#364153";
+  const isDark = theme.value === "dark";
+  const textColor = isDark ? "#d1d5db" : "#4b5563";
+  const gridColor = isDark ? "#374151" : "#e5e7eb";
 
   return {
     chart: {
       type: "bar",
-      toolbar: {
-        show: false,
-      },
+      toolbar: { show: false },
+      foreColor: textColor,
+      background: "transparent",
     },
+    theme: { mode: isDark ? "dark" : "light" },
     plotOptions: {
-      bar: {
-        borderRadius: 4,
-        horizontal: false,
-      },
+      bar: { borderRadius: 4, horizontal: false },
     },
+    dataLabels: { enabled: false },
     xaxis: {
       categories,
-      labels: {
-        style: {
-          colors: textColor,
-        },
-      },
+      labels: { style: { colors: textColor } },
+      axisBorder: { color: gridColor },
+      axisTicks: { color: gridColor },
     },
     yaxis: {
       decimalsInFloat: 0,
       labels: {
         formatter: (value) => Math.floor(value),
-        style: {
-          colors: textColor,
-        },
+        style: { colors: textColor },
       },
     },
-    grid: {
-      show: false,
-    },
+    grid: { borderColor: gridColor, strokeDashArray: 4 },
+    tooltip: { theme: isDark ? "dark" : "light" },
   };
 };
 
@@ -206,102 +212,70 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
 </script>
 
 <template>
-  <div class="dark:bg-black/90 bg-gray-100 w-full flex-1">
-    <div class="flex flex-col">
-      <header class="p-4">
-        <h2 class="text-3xl font-semibold text-gray-800 dark:text-gray-100">
-          Métricas de mis libros
-        </h2>
-        <p class="text-md font-light text-gray-600 dark:text-gray-300">
-          Analiza tus hábitos de consumo a lo largo del tiempo
-        </p>
+  <div class="page-container">
+    <div class="flex flex-col gap-5">
+      <header>
+        <h2 class="page-title">Métricas de mis libros</h2>
+        <p class="page-subtitle">Analiza tus hábitos de consumo a lo largo del tiempo</p>
       </header>
-      <div class="flex flex-col px-4 py-2 gap-6">
+      <div class="flex flex-col gap-6">
         <section
-          class="flex p-4 w-full bg-gray-100 dark:bg-gray-600 border border-stone-300 dark:border-gray-800 rounded-lg items-end gap-4"
+          class="surface-card flex w-full flex-wrap items-end gap-4 p-4"
         >
-          <div class="w-48">
+          <div class="w-48 min-w-[180px]">
             <Select
               labelSelect="Año"
               v-model="filters.year"
               :values="yearWithAll"
             />
           </div>
-          <div class="w-48">
+          <div class="w-48 min-w-[180px]">
             <Select
               labelSelect="Estado"
               v-model="filters.status"
               :values="statusesValues"
             />
           </div>
-          <div class="flex flex-col gap-1">
+          <div class="flex min-w-[170px] flex-col gap-1.5">
             <label
               class="text-xs font-medium"
-              :class="
-                isCustomPeriod
-                  ? 'text-gray-700 dark:text-gray-300'
-                  : 'text-gray-300 dark:text-gray-400'
-              "
+              :class="isCustomPeriod ? 'text-app-text-muted' : 'text-app-text-subtle'"
               >Desde</label
             >
             <input
               type="date"
               v-model="filters.start_date"
               :disabled="!isCustomPeriod"
-              class="h-10 w-full border border-gray-300 dark:border-gray-400 focus:outline-gray-300 dark:focus:outline-gray-400 focus:outline-2 focus:outline-offset-2 p-2 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 disabled:bg-gray-200 dark:disabled:bg-gray-500 disabled:text-gray-400 disabled:border-gray-200 dark:disabled:border-gray-500"
+              class="input-base"
             />
           </div>
-          <div class="flex flex-col gap-1">
+          <div class="flex min-w-[170px] flex-col gap-1.5">
             <label
               class="text-xs font-medium"
-              :class="
-                isCustomPeriod
-                  ? 'text-gray-700 dark:text-gray-300'
-                  : 'text-gray-300 dark:text-gray-400'
-              "
+              :class="isCustomPeriod ? 'text-app-text-muted' : 'text-app-text-subtle'"
               >Hasta</label
             >
             <input
               type="date"
               v-model="filters.end_date"
               :disabled="!isCustomPeriod"
-              class="h-10 w-full border border-gray-300 dark:border-gray-400 focus:outline-gray-300 dark:focus:outline-gray-400 focus:outline-2 focus:outline-offset-2 p-2 rounded-md transition-all text-black dark:text-white dark:bg-gray-800 disabled:bg-gray-200 dark:disabled:bg-gray-500 disabled:text-gray-400 disabled:border-gray-200 dark:disabled:border-gray-500"
+              class="input-base"
             />
           </div>
         </section>
         <section class="flex w-full gap-2 items-center">
-          <div class="w-full flex flex-col md:flex-row gap-2">
-            <article class="w-full">
-              <div
-                class="rounded-xl bg-gray-100 dark:bg-gray-600 border border-stone-300 dark:border-stone-800 p-5"
-              >
-                <p class="text-2xl font-bold text-black dark:text-white">
-                  {{ metricsData?.total_books }}
-                </p>
-                <p class="text-sm text-gray-500 dark:text-gray-300">Libros</p>
-              </div>
+          <div class="grid w-full grid-cols-1 gap-3 md:grid-cols-3">
+            <article class="surface-card p-5">
+              <p class="text-2xl font-bold text-app-text">{{ metricsData?.total_books }}</p>
+              <p class="mt-1 text-sm text-app-text-muted">Libros</p>
             </article>
-            <article class="w-full">
-              <div
-                class="rounded-xl bg-gray-100 dark:bg-gray-600 border border-stone-300 dark:border-stone-800 p-5"
-              >
-                <p class="text-2xl font-bold text-black dark:text-white">
-                  {{ metricsData?.total_pages_read }}
-                </p>
-                <p class="text-sm text-gray-500 dark:text-gray-300">Páginas</p>
-              </div>
+            <article class="surface-card p-5">
+              <p class="text-2xl font-bold text-app-text">{{ metricsData?.total_pages_read }}</p>
+              <p class="mt-1 text-sm text-app-text-muted">Páginas</p>
             </article>
-            <article class="w-full">
-              <div
-                class="rounded-xl bg-gray-100 dark:bg-gray-600 border border-stone-300 dark:border-stone-800 p-5"
-              >
-                <p class="text-2xl font-bold text-black dark:text-white">
-                  {{ metricsData?.average_pages_read }}
-                </p>
-                <p class="text-sm text-gray-500 dark:text-gray-300">
-                  Promedio de páginas
-                </p>
-              </div>
+            <article class="surface-card p-5">
+              <p class="text-2xl font-bold text-app-text">{{ metricsData?.average_pages_read }}</p>
+              <p class="mt-1 text-sm text-app-text-muted">Promedio de páginas</p>
             </article>
           </div>
         </section>
@@ -330,10 +304,10 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
           >
             <template #valuesTop="{ item }">
               <span
-                class="font-bold text-sm text-gray-800 dark:text-gray-100"
+                class="text-sm font-semibold text-app-text"
                 >{{ item?.name }}</span
               >
-              <span class="text-xs text-gray-500 dark:text-gray-300">
+              <span class="text-xs text-app-text-muted">
                 {{ item?.total_books }}
                 {{ Number(item?.total_books) > 1 ? "libros" : "libro" }} .
                 {{ item?.total_pages }}
@@ -345,14 +319,14 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
             title="Géneros más leídos"
             :subTitle="subTitlePerPeriod"
             :topData="topGenres"
-            valueKey="books"
+            valueKey="total_books"
           >
             <template #valuesTop="{ item }">
               <span
-                class="capitalize font-bold text-sm text-gray-800 dark:text-gray-100"
+                class="text-sm font-semibold capitalize text-app-text"
                 >{{ item?.name }}</span
               >
-              <span class="text-xs text-gray-500 dark:text-gray-300">
+              <span class="text-xs text-app-text-muted">
                 {{ item?.total_books }}
                 {{ Number(item?.total_books) > 1 ? "libros" : "libro" }} .
                 {{ Number(item?.total_pages) }}
