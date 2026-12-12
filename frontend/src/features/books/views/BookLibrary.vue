@@ -98,7 +98,7 @@ watch(
         <input
           v-model="searchBookInLibrary"
           placeholder="Buscar por título o autor"
-          class="input-base min-w-[240px] flex-1"
+          class="input-base min-w-60 flex-1"
         />
         <Select
           :values="genresValues"

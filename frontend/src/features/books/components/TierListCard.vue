@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 const props = defineProps({
   tierList: {
     type: Object,
@@ -6,62 +6,53 @@ const props = defineProps({
   },
 });
 
-const MEDIA_TYPE_LABELS = {
-  books: "Libros",
-  movies: "Películas",
-  animes: "Animes",
-  series: "Series",
-};
+import { computed } from "vue";
+import { Globe, Lock } from "@lucide/vue";
 
-const formatDate = (value) => {
-  if (!value) return "Sin fecha";
+const formattedDate = computed(() => {
+  if (!props.tierList.created_at) return "";
 
-  return new Intl.DateTimeFormat("es", {
+  return new Intl.DateTimeFormat("es-MX", {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
-};
+  }).format(new Date(props.tierList.created_at));
+});
 </script>
 
 <template>
   <article
-    class="flex flex-col justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-colors hover:border-sky-400 dark:border-gray-800 dark:bg-gray-800 dark:hover:border-sky-600"
+    class="surface-card flex h-full flex-col justify-between gap-4 p-4 transition-colors hover:border-sky-400 dark:hover:border-sky-500"
   >
     <div>
       <div class="flex items-start justify-between gap-3">
         <h3
-          class="line-clamp-2 font-semibold leading-tight text-gray-800 dark:text-gray-100"
+          class="line-clamp-2 font-semibold leading-tight text-app-text"
+          :title="tierList.title"
         >
-          {{ props.tierList.title }}
+          {{ tierList.title }}
         </h3>
         <span
-          class="shrink-0 rounded-md px-2 py-1 text-xs font-medium"
+          class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium"
           :class="
-            props.tierList.is_public
+            tierList.is_public
               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
-              : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
+              : 'bg-app-surface-muted text-app-text-muted'
           "
         >
-          {{ props.tierList.is_public ? "Pública" : "Privada" }}
+          <Globe v-if="tierList.is_public" :size="14" />
+          <Lock v-else :size="14" />
+          {{ tierList.is_public ? "Publica" : "Privada" }}
         </span>
       </div>
 
-      <p class="mt-2 line-clamp-3 text-sm text-gray-500 dark:text-gray-400">
-        {{ props.tierList.description || "Sin descripción." }}
+      <p class="mt-2 line-clamp-3 text-sm text-app-text-muted">
+        {{ tierList.description || "Sin descripcion." }}
       </p>
     </div>
 
-    <div
-      class="flex items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400"
-    >
-      <span class="rounded-md bg-sky-100 px-2 py-1 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
-        {{
-          MEDIA_TYPE_LABELS[props.tierList.media_type] ||
-          props.tierList.media_type
-        }}
-      </span>
-      <span>{{ formatDate(props.tierList.created_at) }}</span>
+    <div class="flex items-center justify-end gap-3 text-xs text-app-text-subtle">
+      <span>{{ formattedDate }}</span>
     </div>
   </article>
 </template>

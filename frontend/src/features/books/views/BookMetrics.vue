@@ -119,7 +119,10 @@ const formatPeriodData = (periodArray, keyValueData = "total") => {
 
   const sorted = [...data]
     .map((item) => ({
-      period: item?.period == null || String(item.period).trim() === "" ? "Sin fecha" : String(item.period).trim(),
+      period:
+        item?.period == null || String(item.period).trim() === ""
+          ? "Sin fecha"
+          : String(item.period).trim(),
       value: Number(item?.[keyValueData] ?? 0),
     }))
     .sort((a, b) => {
@@ -216,30 +219,32 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
     <div class="flex flex-col gap-5">
       <header>
         <h2 class="page-title">Métricas de mis libros</h2>
-        <p class="page-subtitle">Analiza tus hábitos de consumo a lo largo del tiempo</p>
+        <p class="page-subtitle">
+          Analiza tus hábitos de consumo a lo largo del tiempo
+        </p>
       </header>
       <div class="flex flex-col gap-6">
-        <section
-          class="surface-card flex w-full flex-wrap items-end gap-4 p-4"
-        >
-          <div class="w-48 min-w-[180px]">
+        <section class="surface-card flex w-full flex-wrap items-end gap-4 p-4">
+          <div class="w-48 min-w-45">
             <Select
               labelSelect="Año"
               v-model="filters.year"
               :values="yearWithAll"
             />
           </div>
-          <div class="w-48 min-w-[180px]">
+          <div class="w-48 min-w-45">
             <Select
               labelSelect="Estado"
               v-model="filters.status"
               :values="statusesValues"
             />
           </div>
-          <div class="flex min-w-[170px] flex-col gap-1.5">
+          <div class="flex min-w-42.5 flex-col gap-1.5">
             <label
               class="text-xs font-medium"
-              :class="isCustomPeriod ? 'text-app-text-muted' : 'text-app-text-subtle'"
+              :class="
+                isCustomPeriod ? 'text-app-text-muted' : 'text-app-text-subtle'
+              "
               >Desde</label
             >
             <input
@@ -249,10 +254,12 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
               class="input-base"
             />
           </div>
-          <div class="flex min-w-[170px] flex-col gap-1.5">
+          <div class="flex min-w-42.5 flex-col gap-1.5">
             <label
               class="text-xs font-medium"
-              :class="isCustomPeriod ? 'text-app-text-muted' : 'text-app-text-subtle'"
+              :class="
+                isCustomPeriod ? 'text-app-text-muted' : 'text-app-text-subtle'
+              "
               >Hasta</label
             >
             <input
@@ -266,16 +273,24 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
         <section class="flex w-full gap-2 items-center">
           <div class="grid w-full grid-cols-1 gap-3 md:grid-cols-3">
             <article class="surface-card p-5">
-              <p class="text-2xl font-bold text-app-text">{{ metricsData?.total_books }}</p>
+              <p class="text-2xl font-bold text-app-text">
+                {{ metricsData?.total_books }}
+              </p>
               <p class="mt-1 text-sm text-app-text-muted">Libros</p>
             </article>
             <article class="surface-card p-5">
-              <p class="text-2xl font-bold text-app-text">{{ metricsData?.total_pages_read }}</p>
+              <p class="text-2xl font-bold text-app-text">
+                {{ metricsData?.total_pages_read }}
+              </p>
               <p class="mt-1 text-sm text-app-text-muted">Páginas</p>
             </article>
             <article class="surface-card p-5">
-              <p class="text-2xl font-bold text-app-text">{{ metricsData?.average_pages_read }}</p>
-              <p class="mt-1 text-sm text-app-text-muted">Promedio de páginas</p>
+              <p class="text-2xl font-bold text-app-text">
+                {{ metricsData?.average_pages_read }}
+              </p>
+              <p class="mt-1 text-sm text-app-text-muted">
+                Promedio de páginas
+              </p>
             </article>
           </div>
         </section>
@@ -303,10 +318,9 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
             valueKey="total_books"
           >
             <template #valuesTop="{ item }">
-              <span
-                class="text-sm font-semibold text-app-text"
-                >{{ item?.name }}</span
-              >
+              <span class="text-sm font-semibold text-app-text">{{
+                item?.name
+              }}</span>
               <span class="text-xs text-app-text-muted">
                 {{ item?.total_books }}
                 {{ Number(item?.total_books) > 1 ? "libros" : "libro" }} .
@@ -322,10 +336,9 @@ const topGenres = computed(() => metricsData.value?.top_genres ?? []);
             valueKey="total_books"
           >
             <template #valuesTop="{ item }">
-              <span
-                class="text-sm font-semibold capitalize text-app-text"
-                >{{ item?.name }}</span
-              >
+              <span class="text-sm font-semibold capitalize text-app-text">{{
+                item?.name
+              }}</span>
               <span class="text-xs text-app-text-muted">
                 {{ item?.total_books }}
                 {{ Number(item?.total_books) > 1 ? "libros" : "libro" }} .
