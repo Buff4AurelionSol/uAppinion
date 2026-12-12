@@ -1,4 +1,5 @@
 import { createApp } from "vue";
+import { vuetify } from "./plugins/vuetify.js";
 import "./style.css";
 import App from "./App.vue";
 import router from "./router/index.js";
@@ -10,6 +11,7 @@ const pinia = createPinia();
 
 createApp(App)
   .use(pinia)
+  .use(vuetify)
   .use(router)
   .use(VueQueryPlugin)
   .use(VueApexCharts)

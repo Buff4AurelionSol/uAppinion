@@ -3,5 +3,7 @@ import MainLayout from "./features/MainLayout.vue";
 </script>
 
 <template>
-  <MainLayout />
+  <v-app>
+    <MainLayout />
+  </v-app>
 </template>
