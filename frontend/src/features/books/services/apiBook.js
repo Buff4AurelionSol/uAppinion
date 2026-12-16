@@ -125,4 +125,56 @@ export const apiBooks = {
 
     return data;
   },
+
+  updateTierList: async (tierlistId, payload) => {
+    const { data } = await api.patch(`/tierlists/${tierlistId}`, payload);
+
+    return data;
+  },
+
+  createTier: async (tierlistId, payload) => {
+    const { data } = await api.post(`/tierlists/${tierlistId}/tiers`, payload);
+
+    return data;
+  },
+
+  updateTier: async (tierlistId, tierId, payload) => {
+    const { data } = await api.patch(
+      `/tierlists/${tierlistId}/tiers/${tierId}`,
+      payload,
+    );
+
+    return data;
+  },
+
+  deleteTier: async (tierlistId, tierId) => {
+    const { data } = await api.delete(
+      `/tierlists/${tierlistId}/tiers/${tierId}`,
+    );
+
+    return data;
+  },
+
+  reorderTiers: async (tierlistId, payload) => {
+    const { data } = await api.put(
+      `/tierlists/${tierlistId}/tiers/order`,
+      payload,
+    );
+
+    return data;
+  },
+
+  updateTierListItems: async (tierlistId, payload) => {
+    const { data } = await api.put(`/tierlists/${tierlistId}/items`, payload);
+
+    return data;
+  },
+
+  deleteTierListItem: async (tierlistId, entryId) => {
+    const { data } = await api.delete(
+      `/tierlists/${tierlistId}/items/${entryId}`,
+    );
+
+    return data;
+  },
 };
