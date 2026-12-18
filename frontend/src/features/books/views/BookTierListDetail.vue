@@ -3,11 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import { apiBooks } from "../services/apiBook";
-import { ArrowLeft, Trash, Palette } from "@lucide/vue";
+import { ArrowLeft, Trash, Palette, Plus, Check, X } from "@lucide/vue";
 
 const route = useRoute();
 const queryClient = useQueryClient();
 const colorPickerValue = ref({ id: null, color: "" });
+const isShowAddTierInpunt = ref(false);
+const newTierRef = ref({ id: null, label: "", color: "" });
+const isNewTierColorPickerOpen = ref(false);
 
 const tierlistId = computed(() => {
   const id = route.params.tierlistId;
@@ -43,6 +46,24 @@ const { mutate: updateTier, isPending: isUpdatingTier } = useMutation({
     await queryClient.invalidateQueries({
       queryKey: ["bookTierListDetail", tierlistId.value],
     });
+  },
+});
+
+const resetNewTierForm = () => {
+  newTierRef.value = { id: null, label: "", color: "" };
+  isNewTierColorPickerOpen.value = false;
+  isShowAddTierInpunt.value = false;
+};
+
+const { mutate: createTier, isPending: isCreatingTier } = useMutation({
+  mutationFn: async (payload) => {
+    return await apiBooks.createTier(tierlistId.value, payload);
+  },
+  onSuccess: async () => {
+    await queryClient.invalidateQueries({
+      queryKey: ["bookTierListDetail", tierlistId.value],
+    });
+    resetNewTierForm();
   },
 });
 
@@ -97,6 +118,26 @@ const handleColor = (tier) => {
   });
 
   closeColorPicker();
+};
+
+const handleSubmitNewTier = () => {
+  const label = newTierRef.value.label.trim();
+  if (!label || isCreatingTier.value) return;
+
+  createTier({
+    id: crypto.randomUUID(),
+    label,
+    color: newTierRef.value.color || null,
+    rank: tierListDetail.value?.tiers?.length ?? 0,
+  });
+};
+
+const toggleShowAddTierInput = () => {
+  if (isShowAddTierInpunt.value) {
+    resetNewTierForm();
+    return;
+  }
+  isShowAddTierInpunt.value = true;
 };
 </script>
 
@@ -199,5 +240,86 @@ const handleColor = (tier) => {
         Esta tier list no tiene niveles.
       </p>
     </template>
+
+    <div class="w-full mt-2">
+      <button
+        v-if="!isShowAddTierInpunt"
+        class="w-full flex gap-3 h-18 p-6 justify-start items-center cursor-pointer border-2 text-start text-gray-500 dark:hover:text-gray-400 hover:text-gray-400 border-gray-300 dark:border-gray-500 hover:border-gray-500 dark:hover:border-gray-600 border-dashed rounded-xl text-sm font-medium"
+        @click="toggleShowAddTierInput"
+      >
+        <Plus :size="18" />
+        <span>Añadir nuevo nivel</span>
+      </button>
+      <div
+        v-if="isShowAddTierInpunt"
+        class="w-full flex items-center h-18 p-6 border-2 border-gray-300 dark:border-gray-500 border-dashed rounded-xl"
+      >
+        <form
+          class="flex gap-4 items-center"
+          @submit.prevent="handleSubmitNewTier"
+        >
+          <input
+            type="text"
+            class="h-7 border border-gray-400 rounded-md text-sm p-4 focus:border-blue-600 focus:outline-none"
+            placeholder='Nombre del tier. Ejemplo: "E"'
+            v-model="newTierRef.label"
+            :disabled="isCreatingTier"
+          />
+
+          <div class="relative">
+            <button
+              type="button"
+              class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-gray-400 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+              :style="{
+                backgroundColor: newTierRef.color || '',
+                color: newTierRef.color
+                  ? getTierTextColor(newTierRef.color)
+                  : '',
+              }"
+              @click="isNewTierColorPickerOpen = !isNewTierColorPickerOpen"
+              title="Seleccionar color del tier"
+              :disabled="isCreatingTier"
+            >
+              <Palette :size="18" />
+            </button>
+            <div
+              v-if="isNewTierColorPickerOpen"
+              class="absolute top-full left-0 z-20 mt-2 p-2.5 w-max border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 dark:text-gray-100"
+            >
+              <v-color-picker v-model="newTierRef.color" />
+              <div class="mt-2 flex justify-center">
+                <button
+                  type="button"
+                  class="cursor-pointer rounded-md h-10 text-xs font-medium px-2 text-gray-600 dark:text-gray-300 border border-gray-600 hover:border-blue-700"
+                  @click="isNewTierColorPickerOpen = false"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-4">
+            <button
+              type="submit"
+              class="h-full w-24 rounded-md border border-gray-400 flex items-center justify-center text-sm hover:border-green-600 hover:text-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              :disabled="!newTierRef.label.trim() || isCreatingTier"
+            >
+              <Check :size="20" />
+              <span>{{ isCreatingTier ? "Añadiendo..." : "Añadir" }}</span>
+            </button>
+            <button
+              type="button"
+              class="h-full w-24 rounded-md border border-gray-400 flex items-center justify-center text-sm hover:border-gray-600 hover:text-gray-400 disabled:opacity-50 disabled:cursor-not-allowed"
+              :disabled="isCreatingTier"
+              @click="toggleShowAddTierInput"
+            >
+              <X :size="20" />
+              <span>Cancelar</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </template>
