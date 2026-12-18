@@ -254,19 +254,19 @@ async def create_tier(
     db: AsyncSession,
 ) -> TierListTier:
     tier_list = await _get_owned_list(user_id, tier_list_id, db)
+    existing_ids = await _ordered_tier_ids(tier_list.id, db)
     tier = TierListTier(
         id=payload.id,
         tier_list_id=tier_list.id,
         label=payload.label,
         color=payload.color,
-        rank=-1,
+        rank=-(len(existing_ids) + 2),
     )
     db.add(tier)
     try:
         await db.flush()
-        ordered_ids = await _ordered_tier_ids(tier_list.id, db)
-        ordered_ids.remove(tier.id)
-        target = min(payload.rank, len(ordered_ids))
+        target = min(payload.rank, len(existing_ids))
+        ordered_ids = [*existing_ids]
         ordered_ids.insert(target, tier.id)
         await _apply_tier_order(tier_list.id, ordered_ids, db)
         await db.commit()
