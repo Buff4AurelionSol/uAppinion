@@ -3,7 +3,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import { apiBooks } from "../services/apiBook";
-import { ArrowLeft, Trash, Palette, Plus, Check, X } from "@lucide/vue";
+import {
+  ArrowLeft,
+  Trash,
+  Palette,
+  Plus,
+  Check,
+  X,
+  BookOpen,
+} from "@lucide/vue";
+import { useUnrankedBooks } from "../composables/useUnrankedBooks";
+import BookSearchPicker from "../components/BookSearchPicker.vue";
 
 const route = useRoute();
 const queryClient = useQueryClient();
@@ -16,6 +26,8 @@ const tierlistId = computed(() => {
   const id = route.params.tierlistId;
   return Array.isArray(id) ? id[0] : id;
 });
+
+const { unRankedBooks, addBook, removeBook } = useUnrankedBooks(tierlistId);
 
 const {
   data: tierListDetail,
@@ -321,5 +333,24 @@ const toggleShowAddTierInput = () => {
         </form>
       </div>
     </div>
+
+    <section class="mt-3">
+      <div class="mb-3">
+        <div class="flex items-center gap-2">
+          <BookOpen :size="20" />
+          <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200">
+            Sin clasificar
+          </h3>
+          <span
+            class="rounded-full text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-200 dark:bg-gray-800 px-2 py-0.5"
+            >{{ unRankedBooks.length }}</span
+          >
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <BookSearchPicker />
+      </div>
+    </section>
   </div>
 </template>
