@@ -29,6 +29,10 @@ const tierlistId = computed(() => {
 
 const { unRankedBooks, addBook, removeBook } = useUnrankedBooks(tierlistId);
 
+const addedBookKeys = computed(() =>
+  unRankedBooks.value.map((book) => book.key),
+);
+
 const {
   data: tierListDetail,
   isLoading,
@@ -151,6 +155,10 @@ const toggleShowAddTierInput = () => {
   }
   isShowAddTierInpunt.value = true;
 };
+
+const handleSelectBook = (book) => {
+  addBook(book);
+};
 </script>
 
 <template>
@@ -264,7 +272,7 @@ const toggleShowAddTierInput = () => {
       </button>
       <div
         v-if="isShowAddTierInpunt"
-        class="w-full flex items-center h-18 p-6 border-2 border-gray-300 dark:border-gray-500 border-dashed rounded-xl"
+        class="w-full flex items-center h-18 p-6 border border-gray-300 dark:border-gray-500 border-dashed rounded-xl"
       >
         <form
           class="flex gap-4 items-center"
@@ -349,7 +357,65 @@ const toggleShowAddTierInput = () => {
       </div>
 
       <div class="mb-3">
-        <BookSearchPicker />
+        <BookSearchPicker
+          :already-added="addedBookKeys"
+          :disabled="isLoading || isError"
+          @select="handleSelectBook"
+        />
+
+        <div
+          v-if="unRankedBooks.length"
+          class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3"
+        >
+          <article
+            v-for="book in unRankedBooks"
+            :key="book.key"
+            class="group relative flex gap-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-3"
+          >
+            <div
+              class="h-24 w-16 flex shrink-0 items-center justify-center overflow-hidden text-sm rounded-md bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
+            >
+              <img
+                v-if="book.cover_i"
+                :src="apiBooks.getImageUrl(book.cover_i, 'M')"
+                :alt="book.title"
+                class="h-full w-full object-cover rounded-md"
+              />
+              <span v-else class="text-center px-1"> Sin portada </span>
+            </div>
+            <div class="min-w-0 flex-1 pr-6">
+              <p
+                class="line-clamp-2 text-sm font-semibold text-gray-800 dark:text-gray-100"
+              >
+                {{ book.title }}
+              </p>
+              <p class="mt-1 truncate text-xs text-gray-600 dark:text-gray-400">
+                {{
+                  book.authors?.length
+                    ? book.authors.join(",")
+                    : "Autor desconocido"
+                }}
+              </p>
+              <p class="mt-1 text-xs text-gray-500">
+                {{ book.first_publish_year || "Año desconocido" }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="absolute top-2 right-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-gray-500 hover:bg-red-50 hover:text-red-600 dark:text-gray-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
+              title="Quitar de sin clasificar"
+              @click="removeBook(book.key)"
+            >
+              <Trash :size="16" />
+            </button>
+          </article>
+        </div>
+        <p
+          v-else
+          class="mt-3 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-6 text-center text-sm text-gray-500 dark:text-gray-400"
+        >
+          Todavía no se ha agreado ningún libro. Busca uno arriba para empezar
+        </p>
       </div>
     </section>
   </div>
