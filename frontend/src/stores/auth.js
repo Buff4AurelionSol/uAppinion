@@ -35,6 +35,14 @@ export const useAuth = defineStore("auth", () => {
     return { email: loginData.email, password: loginData.password };
   };
 
+  const buildRegisterPayload = (registerData) => ({
+    id: crypto.randomUUID(),
+    name: registerData.name.trim(),
+    lastname: registerData.lastname.trim(),
+    email: registerData.email.trim(),
+    password: registerData.password,
+  });
+
   const sendLoginData = async (loginData) => {
     const dataLoginToSend = buildLoginData(loginData);
     try {
@@ -45,6 +53,19 @@ export const useAuth = defineStore("auth", () => {
     } catch (e) {
       console.error("Error al logearse: ", e);
       const errorMessage = e.response?.data?.detail || "Credenciales inválidas";
+      throw new Error(errorMessage);
+    }
+  };
+
+  const registerUser = async (registerData) => {
+    const payload = buildRegisterPayload(registerData);
+    try {
+      const { data } = await api.post("/user/register", payload);
+      return data;
+    } catch (e) {
+      console.error("Error al registrar usuario: ", e);
+      const errorMessage =
+        e.response?.data?.detail || "No se pudo completar el registro.";
       throw new Error(errorMessage);
     }
   };
@@ -66,6 +87,7 @@ export const useAuth = defineStore("auth", () => {
     isReady,
     restoreSession,
     sendLoginData,
+    registerUser,
     logout,
   };
 });

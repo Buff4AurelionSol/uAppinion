@@ -78,7 +78,13 @@ const handleLoginSubmit = async () => {
       </form>
 
       <p class="text-sm text-app-text-subtle">
-        No tienes una cuenta? <span class="font-medium text-app-primary">Registrate aqui</span>
+        ¿No tienes una cuenta?
+        <RouterLink
+          :to="{ name: 'Register' }"
+          class="font-medium text-app-primary hover:underline"
+        >
+          Regístrate aquí
+        </RouterLink>
       </p>
     </section>
   </div>

@@ -9,6 +9,7 @@ import MoviesCatalog from "../features/movies/views/MoviesCatalog.vue";
 import AnimeCatalog from "../features/anime/views/AnimeCatalog.vue";
 import BookCatalog from "../features/books/views/BookCatalog.vue";
 import LoginView from "../features/login/views/LoginView.vue";
+import RegisterView from "../features/login/views/RegisterView.vue";
 import { useAuth } from "../stores/auth.js";
 import BookTierList from "../features/books/views/BookTierList.vue";
 import BookTierListDetail from "../features/books/views/BookTierListDetail.vue";
@@ -24,6 +25,12 @@ const routes = [
     path: "/login",
     name: "Login",
     component: LoginView,
+    meta: { guestOnly: true },
+  },
+  {
+    path: "/register",
+    name: "Register",
+    component: RegisterView,
     meta: { guestOnly: true },
   },
   {
