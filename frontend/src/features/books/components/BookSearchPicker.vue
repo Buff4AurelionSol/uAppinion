@@ -166,7 +166,7 @@ defineExpose({ clear });
 </script>
 
 <template>
-  <section ref="containerRef" class="relative">
+  <section ref="containerRef" class="relative z-30">
     <div class="relative">
       <Search
         :size="20"
@@ -199,9 +199,9 @@ defineExpose({ clear });
     <div
       v-if="isOpen"
       class="surface-card absolute mt-2 overflow-y-auto p-2 top-full left-0 max-h-96 w-full"
-      id="book-search-suggestions"
+      id="book-search-suggestions z-30"
     >
-      <div class="">
+      <div>
         <p
           class="text-xs font-semibold tracking-wide text-app-text-muted uppercase"
         >
