@@ -5,8 +5,11 @@ import { useRoute } from "vue-router";
 import { apiBooks } from "../services/apiBook";
 import {
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   Trash,
   Palette,
+  Pencil,
   Plus,
   Check,
   X,
@@ -20,6 +23,7 @@ import { VueDraggable } from "vue-draggable-plus";
 const route = useRoute();
 const queryClient = useQueryClient();
 const colorPickerValue = ref({ id: null, color: "" });
+const editingTier = ref({ id: null, label: "" });
 const isShowAddTierInpunt = ref(false);
 const newTierRef = ref({ id: null, label: "", color: "" });
 const isNewTierColorPickerOpen = ref(false);
@@ -106,6 +110,39 @@ const { mutate: createTier, isPending: isCreatingTier } = useMutation({
   },
 });
 
+const { mutate: reorderTiers, isPending: isReorderingTiers } = useMutation({
+  mutationFn: (tierIds) =>
+    apiBooks.reorderTiers(tierlistId.value, { tier_ids: tierIds }),
+  onSuccess: (detail) => {
+    queryClient.setQueryData(["bookTierListDetail", tierlistId.value], detail);
+  },
+  onError: (error) => {
+    boardError.value =
+      error?.response?.data?.detail || "No se pudo reordenar los tiers.";
+  },
+});
+
+// direction: -1 sube un puesto, +1 baja un puesto.
+const handleMoveTier = (tierId, direction) => {
+  const tiers = tierListDetail.value?.tiers ?? [];
+  const index = tiers.findIndex((tier) => tier.id === tierId);
+  const target = index + direction;
+  if (
+    index < 0 ||
+    target < 0 ||
+    target >= tiers.length ||
+    isReorderingTiers.value ||
+    isUpdatingItems.value
+  ) {
+    return;
+  }
+
+  const tierIds = tiers.map((tier) => tier.id);
+  [tierIds[index], tierIds[target]] = [tierIds[target], tierIds[index]];
+  boardError.value = "";
+  reorderTiers(tierIds);
+};
+
 const getTierTextColor = (hex) => {
   if (!hex || typeof hex !== "string") return "#111827";
   const c = hex.replace("#", "").trim();
@@ -157,6 +194,36 @@ const handleColor = (tier) => {
   });
 
   closeColorPicker();
+};
+
+const startRenameTier = (tier) => {
+  editingTier.value = { id: tier.id, label: tier.label };
+};
+
+const cancelRenameTier = () => {
+  editingTier.value = { id: null, label: "" };
+};
+
+const handleSubmitRenameTier = (tier) => {
+  const label = editingTier.value.label.trim();
+  if (!label || label === tier.label || isUpdatingTier.value) {
+    cancelRenameTier();
+    return;
+  }
+
+  boardError.value = "";
+  updateTier(
+    { tierId: tier.id, payload: { label } },
+    {
+      onSuccess: () => cancelRenameTier(),
+      onError: (error) => {
+        boardError.value =
+          error?.response?.data?.detail ||
+          "No se pudo cambiar el nombre del tier.";
+        cancelRenameTier();
+      },
+    },
+  );
 };
 
 const handleSubmitNewTier = () => {
@@ -374,7 +441,10 @@ const handleRemoveTierBook = (tierId, bookKey) => {
         v-if="tierListDetail?.tiers?.length"
         class="grid grid-cols-[max-content_1fr] gap-0.5"
       >
-        <template v-for="tier in tierListDetail.tiers" :key="tier.id">
+        <template
+          v-for="(tier, index) in tierListDetail.tiers"
+          :key="tier.id"
+        >
           <div
             class="group flex min-h-20 min-w-20 flex-col items-center justify-center px-3 py-2 text-center text-lg"
             :style="{
@@ -385,9 +455,77 @@ const handleRemoveTierBook = (tierId, bookKey) => {
             <div
               class="flex flex-1 items-center justify-center wrap-break-words w-full"
             >
-              {{ tier.label }}
+              <div
+                v-if="editingTier.id === tier.id"
+                class="flex w-full flex-col items-center gap-1"
+              >
+                <input
+                  v-model="editingTier.label"
+                  type="text"
+                  maxlength="20"
+                  autofocus
+                  class="w-24 rounded border border-gray-400 bg-white px-1 py-0.5 text-center text-sm text-gray-900 focus:border-sky-500 focus:outline-none"
+                  @focus="$event.target.select()"
+                  @keydown.enter.prevent="handleSubmitRenameTier(tier)"
+                  @keydown.esc.prevent="cancelRenameTier"
+                />
+                <div class="flex items-center justify-center gap-1">
+                  <button
+                    type="button"
+                    class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="!editingTier.label.trim() || isUpdatingTier"
+                    title="Guardar nombre"
+                    @click="handleSubmitRenameTier(tier)"
+                  >
+                    <Check :size="14" />
+                  </button>
+                  <button
+                    type="button"
+                    class="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-black/10"
+                    title="Cancelar"
+                    @click="cancelRenameTier"
+                  >
+                    <X :size="14" />
+                  </button>
+                </div>
+              </div>
+              <button
+                v-else
+                type="button"
+                class="inline-flex max-w-full cursor-pointer items-center justify-center gap-1 rounded px-1 hover:bg-black/10"
+                title="Cambiar nombre del tier"
+                @click="startRenameTier(tier)"
+              >
+                <span class="wrap-break-words">{{ tier.label }}</span>
+                <Pencil
+                  :size="12"
+                  class="shrink-0 opacity-0 transition-opacity group-hover:opacity-70"
+                />
+              </button>
             </div>
             <div class="flex w-full items-center justify-center gap-2">
+              <button
+                type="button"
+                class="invisible flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors group-hover:visible hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="index === 0 || isReorderingTiers || isUpdatingItems"
+                title="Subir tier"
+                @click="handleMoveTier(tier.id, -1)"
+              >
+                <ArrowUp :size="16" />
+              </button>
+              <button
+                type="button"
+                class="invisible flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors group-hover:visible hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="
+                  index === tierListDetail.tiers.length - 1 ||
+                  isReorderingTiers ||
+                  isUpdatingItems
+                "
+                title="Bajar tier"
+                @click="handleMoveTier(tier.id, 1)"
+              >
+                <ArrowDown :size="16" />
+              </button>
               <div class="relative">
                 <button
                   type="button"
