@@ -1,6 +1,6 @@
 ﻿<script setup>
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { apiBooks } from "../services/apiBook";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@lucide/vue";
 import { useUnrankedBooks } from "../composables/useUnrankedBooks";
 import BookSearchPicker from "../components/BookSearchPicker.vue";
+import TierBookCard from "../components/TierBookCard.vue";
+import { VueDraggable } from "vue-draggable-plus";
 
 const route = useRoute();
 const queryClient = useQueryClient();
@@ -22,16 +24,37 @@ const isShowAddTierInpunt = ref(false);
 const newTierRef = ref({ id: null, label: "", color: "" });
 const isNewTierColorPickerOpen = ref(false);
 
+const poolBooks = ref([]);
+const tierBooks = reactive({});
+const dragSnapShot = ref(null);
+const boardError = ref("");
+
 const tierlistId = computed(() => {
   const id = route.params.tierlistId;
   return Array.isArray(id) ? id[0] : id;
 });
 
-const { unRankedBooks, addBook, removeBook } = useUnrankedBooks(tierlistId);
+const { unRankedBooks, addBook, removeBook, replaceBooks } =
+  useUnrankedBooks(tierlistId);
 
 const addedBookKeys = computed(() =>
   unRankedBooks.value.map((book) => book.key),
 );
+
+const dragOptions = {
+  group: { name: "tierlist-books" },
+  draggable: "> article",
+  filter: ".no-drag",
+  preventOnFilter: false,
+  animation: 150,
+  delay: 150,
+  delayOnTouchOnly: true,
+  scroll: true,
+  ghostClass: "opacity-40",
+  // SortableJS usa chosenClass como un único token de classList.add:
+  // sin espacios, y sin necesidad de CSS adicional.
+  chosenClass: "opacity-75",
+};
 
 const {
   data: tierListDetail,
@@ -159,6 +182,156 @@ const toggleShowAddTierInput = () => {
 const handleSelectBook = (book) => {
   addBook(book);
 };
+
+// tierBooks es reactive({}), por eso NO lleva .value.
+const snapshotBoard = () => ({
+  pool: poolBooks.value.map((book) => ({ ...book })),
+  tiers: Object.fromEntries(
+    Object.entries(tierBooks).map(([tierId, books]) => [
+      tierId,
+      books.map((book) => ({ ...book })),
+    ]),
+  ),
+});
+
+const restoreBoard = (snapshot) => {
+  poolBooks.value = snapshot.pool.map((book) => ({ ...book }));
+  for (const key of Object.keys(tierBooks)) delete tierBooks[key];
+  Object.assign(tierBooks, snapshot.tiers);
+};
+
+const handleDragStart = () => {
+  boardError.value = "";
+  dragSnapShot.value = snapshotBoard();
+};
+
+const toCard = (book, itemRef, entryId) => ({
+  key: book?.key || itemRef,
+  title: book?.title || "Sin título",
+  first_publish_year: book?.first_publish_year ?? null,
+  cover_i: book?.cover_i ?? null,
+  authors: Array.isArray(book?.authors)
+    ? book.authors
+        .map((author) => (typeof author === "string" ? author : author?.name))
+        .filter(Boolean)
+    : [],
+  entryId,
+});
+
+watch(
+  unRankedBooks,
+  (books) => {
+    if (dragSnapShot.value) return;
+    poolBooks.value = [...books];
+  },
+  { immediate: true },
+);
+
+watch(
+  tierListDetail,
+  (detail) => {
+    if (dragSnapShot.value) return; // no sobrescribir a mitad de un drop
+
+    const next = {};
+    for (const tier of detail?.tiers ?? []) next[tier.id] = [];
+    for (const entry of detail?.items ?? []) {
+      if (next[entry.tier_id]) {
+        next[entry.tier_id].push(
+          toCard(entry.metadata, entry.item_ref, entry.id),
+        );
+      }
+    }
+
+    for (const key of Object.keys(tierBooks)) delete tierBooks[key];
+    Object.assign(tierBooks, next);
+  },
+  { immediate: true },
+);
+
+// PUT /items reemplaza el array completo: hay que enviar todos los tiers
+// con su position, reutilizando el id de las entradas que ya están en BD.
+const buildItemsPayload = () => {
+  const knownEntries = new Map(
+    (tierListDetail.value?.items ?? []).map((entry) => [entry.item_ref, entry]),
+  );
+  const seen = new Set();
+  const items = [];
+
+  for (const tier of tierListDetail.value?.tiers ?? []) {
+    (tierBooks[tier.id] ?? []).forEach((book, position) => {
+      if (seen.has(book.key)) return;
+      seen.add(book.key);
+
+      const entry = knownEntries.get(book.key);
+      if (entry) {
+        items.push({
+          id: entry.id,
+          item_ref: entry.item_ref,
+          tier_id: tier.id,
+          position,
+        });
+      } else {
+        items.push({
+          id: crypto.randomUUID(),
+          item_ref: book.key,
+          tier_id: tier.id,
+          position,
+          book: {
+            key: book.key,
+            title: book.title,
+            first_publish_year: book.first_publish_year ?? null,
+            cover_i: book.cover_i ?? null,
+            authors: book.authors ?? [],
+            genres: [],
+          },
+        });
+      }
+    });
+  }
+
+  return { items };
+};
+
+const { mutate: updateItems, isPending: isUpdatingItems } = useMutation({
+  mutationFn: (payload) =>
+    apiBooks.updateTierListItems(tierlistId.value, payload),
+});
+
+const persistBoard = (snapshot) => {
+  boardError.value = "";
+  updateItems(buildItemsPayload(), {
+    onSuccess: (detail) => {
+      // La respuesta del PUT es el estado autoritativo: rellena tierBooks.
+      queryClient.setQueryData(
+        ["bookTierListDetail", tierlistId.value],
+        detail,
+      );
+      // El pool restante (incluyendo libros devueltos desde un tier) va a localStorage.
+      replaceBooks(poolBooks.value);
+    },
+    onError: (error) => {
+      restoreBoard(snapshot);
+      boardError.value =
+        error?.response?.data?.detail ||
+        "No se pudo guardar el movimiento. Se restauró el tablero.";
+    },
+  });
+};
+
+const handleDragEnd = () => {
+  const snapshot = dragSnapShot.value;
+  dragSnapShot.value = null;
+  if (!snapshot) return;
+
+  persistBoard(snapshot);
+};
+
+const handleRemoveTierBook = (tierId, bookKey) => {
+  if (isUpdatingItems.value) return;
+  const snapshot = snapshotBoard();
+  tierBooks[tierId] = tierBooks[tierId].filter((book) => book.key !== bookKey);
+  persistBoard(snapshot);
+};
 </script>
 
 <template>
@@ -176,6 +349,13 @@ const handleSelectBook = (book) => {
           {{ tierListDetail?.title || "Tier list" }}
         </h2>
       </div>
+    </div>
+
+    <div
+      v-if="boardError"
+      class="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+    >
+      {{ boardError }}
     </div>
 
     <div v-if="isLoading" class="text-sm text-gray-500 dark:text-gray-400">
@@ -252,7 +432,26 @@ const handleSelectBook = (book) => {
               </button>
             </div>
           </div>
-          <div class="min-h-20 w-full bg-green-500"></div>
+          <VueDraggable
+            v-model="tierBooks[tier.id]"
+            v-bind="dragOptions"
+            :disabled="isUpdatingItems"
+            :data-container="tier.id"
+            tag="div"
+            class="flex min-h-20 w-full flex-wrap items-start gap-2 bg-green-500/10 p-2 dark:bg-gray-800/60"
+            @start="handleDragStart"
+            @end="handleDragEnd"
+          >
+            <TierBookCard
+              v-for="book in tierBooks[tier.id]"
+              :key="book.key"
+              :book="book"
+              :data-item-key="book.key"
+              class="w-60 shrink-0"
+              show-remove
+              @remove="handleRemoveTierBook(tier.id, book.key)"
+            />
+          </VueDraggable>
         </template>
       </section>
 
@@ -363,12 +562,16 @@ const handleSelectBook = (book) => {
           @select="handleSelectBook"
         />
 
-        <div
+        <VueDraggable
           v-if="unRankedBooks.length"
+          v-model="poolBooks"
+          v-bind="dragOptions"
+          data-container="pool"
+          tag="div"
           class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3"
         >
           <article
-            v-for="book in unRankedBooks"
+            v-for="book in poolBooks"
             :key="book.key"
             class="group relative flex gap-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-3"
           >
@@ -409,7 +612,7 @@ const handleSelectBook = (book) => {
               <Trash :size="16" />
             </button>
           </article>
-        </div>
+        </VueDraggable>
         <p
           v-else
           class="mt-3 rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-6 text-center text-sm text-gray-500 dark:text-gray-400"
