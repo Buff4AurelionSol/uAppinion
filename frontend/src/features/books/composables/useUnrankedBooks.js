@@ -97,7 +97,21 @@ export const useUnrankedBooks = (tierListId) => {
     persist();
   };
 
+  // Reemplaza el pool completo con los libros que quedan tras un drop exitoso.
+  // Normaliza y deduplica igual que addBook, y solo guarda en localStorage.
+  const replaceBooks = (books) => {
+    const seen = new Set();
+    unRankedBooks.value = (Array.isArray(books) ? books : [])
+      .map(normalizeBook)
+      .filter((book) => {
+        if (!book || seen.has(book.key)) return false;
+        seen.add(book.key);
+        return true;
+      });
+    persist();
+  };
+
   watch(tierListId, load, { immediate: true });
 
-  return { unRankedBooks, addBook, removeBook };
+  return { unRankedBooks, addBook, removeBook, replaceBooks };
 };
