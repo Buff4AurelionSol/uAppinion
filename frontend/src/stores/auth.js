@@ -4,10 +4,27 @@ import { api, refreshAccessToken } from "../api/axios";
 
 export const useAuth = defineStore("auth", () => {
   const authData = ref(null);
+  const currentUser = ref(null);
   const isRestoring = ref(false);
   const isReady = ref(false);
 
   const isAuthenticated = computed(() => !!authData.value);
+
+  const userDisplayName = computed(() => {
+    const user = currentUser.value;
+    if (!user) return "";
+    const fullName = [user.name, user.lastname].filter(Boolean).join(" ").trim();
+    return fullName || user.email || "";
+  });
+
+  const userInitials = computed(() => {
+    const user = currentUser.value;
+    if (!user) return "?";
+    const initials = [user.name, user.lastname]
+      .filter((value) => typeof value === "string" && value.trim())
+      .map((value) => value.trim()[0].toUpperCase());
+    return initials.slice(0, 2).join("") || user.email?.[0]?.toUpperCase() || "?";
+  });
 
   let restorePromise = null;
 
@@ -18,8 +35,12 @@ export const useAuth = defineStore("auth", () => {
 
     isRestoring.value = true;
     restorePromise = refreshAccessToken()
+      .then(() => fetchCurrentUser().catch(() => {
+        // Si /me falla, mantenemos la sesión de tokens pero sin datos de perfil.
+      }))
       .catch(() => {
         authData.value = null;
+        currentUser.value = null;
       })
       .finally(() => {
         isRestoring.value = false;
@@ -43,17 +64,29 @@ export const useAuth = defineStore("auth", () => {
     password: registerData.password,
   });
 
+  const fetchCurrentUser = async () => {
+    const { data } = await api.get("/auth/me");
+    currentUser.value = data;
+    return data;
+  };
+
   const sendLoginData = async (loginData) => {
     const dataLoginToSend = buildLoginData(loginData);
     try {
       const { data } = await api.post("/auth/login", dataLoginToSend);
-
       authData.value = data;
-      console.log("Login exitoso: ", data);
     } catch (e) {
       console.error("Error al logearse: ", e);
-      const errorMessage = e.response?.data?.detail || "Credenciales inválidas";
+      const errorMessage =
+        e.response?.data?.detail || "Credenciales inválidas";
       throw new Error(errorMessage);
+    }
+
+    // El perfil enriquece el header; no debe tumbar un login ya exitoso.
+    try {
+      await fetchCurrentUser();
+    } catch (e) {
+      console.warn("No se pudo cargar el perfil del usuario:", e);
     }
   };
 
@@ -77,15 +110,20 @@ export const useAuth = defineStore("auth", () => {
       console.error("Error al cerrar sesión: ", e);
     } finally {
       authData.value = null;
+      currentUser.value = null;
     }
   };
 
   return {
     authData,
+    currentUser,
+    userDisplayName,
+    userInitials,
     isAuthenticated,
     isRestoring,
     isReady,
     restoreSession,
+    fetchCurrentUser,
     sendLoginData,
     registerUser,
     logout,
