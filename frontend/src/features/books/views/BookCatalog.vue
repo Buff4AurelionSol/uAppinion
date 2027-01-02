@@ -84,7 +84,7 @@ watch(isOpenModal, (isOpen) => {
       <input
         placeholder="El señor de los anillos..."
         v-model="searchQuery"
-        class="input-base max-w-xl"
+        class="input-base w-full"
       />
     </section>
 
