@@ -19,6 +19,7 @@ const routes = [
     path: "/",
     redirect: {
       name: "Books Catalog",
+      meta: { requiresAuth: true },
     },
   },
   {
@@ -37,6 +38,7 @@ const routes = [
     path: "/books/catalog",
     name: "Books Catalog",
     component: BookCatalog,
+    meta: { requiresAuth: true },
   },
   {
     path: "/books/library",

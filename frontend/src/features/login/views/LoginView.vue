@@ -1,14 +1,22 @@
 ﻿<script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { INITIAL_LOGIN_DATA } from "../consts/const";
 import { useAuth } from "../../../stores/auth";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 const loginData = ref({ ...INITIAL_LOGIN_DATA });
 const isLoadingLogin = ref(false);
 const errorMessage = ref("");
 const authStore = useAuth();
 const router = useRouter();
+const route = useRoute();
+
+const sessionNotice = computed(() =>
+  route.query.reason === "session-expired"
+    ? authStore.sessionExpiredMessage ||
+      "Tu sesión expiró. Vuelve a iniciar sesión."
+    : "",
+);
 
 const handleLoginSubmit = async () => {
   errorMessage.value = "";
@@ -39,6 +47,14 @@ const handleLoginSubmit = async () => {
           Inicia sesion para acceder a tu biblioteca y continuar con tus resenas.
         </p>
       </header>
+
+      <p
+        v-if="sessionNotice"
+        class="w-full rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+        role="status"
+      >
+        {{ sessionNotice }}
+      </p>
 
       <form @submit.prevent="handleLoginSubmit" class="flex w-full flex-col gap-4">
         <label class="flex flex-col gap-1.5">

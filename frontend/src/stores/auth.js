@@ -1,14 +1,24 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { api, refreshAccessToken } from "../api/axios";
+import { broadcastAuthEvent } from "../api/authChannel";
 
 export const useAuth = defineStore("auth", () => {
   const authData = ref(null);
   const currentUser = ref(null);
+  const sessionExpiredMessage = ref("");
   const isRestoring = ref(false);
   const isReady = ref(false);
 
   const isAuthenticated = computed(() => !!authData.value);
+
+  // Limpieza local sin llamadas de red: evita volver a /auth/refresh con un
+  // token ya revocado tras una expiración.
+  const clearSession = () => {
+    authData.value = null;
+    currentUser.value = null;
+    isReady.value = true;
+  };
 
   const userDisplayName = computed(() => {
     const user = currentUser.value;
@@ -39,8 +49,7 @@ export const useAuth = defineStore("auth", () => {
         // Si /me falla, mantenemos la sesión de tokens pero sin datos de perfil.
       }))
       .catch(() => {
-        authData.value = null;
-        currentUser.value = null;
+        clearSession();
       })
       .finally(() => {
         isRestoring.value = false;
@@ -75,6 +84,7 @@ export const useAuth = defineStore("auth", () => {
     try {
       const { data } = await api.post("/auth/login", dataLoginToSend);
       authData.value = data;
+      sessionExpiredMessage.value = "";
     } catch (e) {
       console.error("Error al logearse: ", e);
       const errorMessage =
@@ -109,19 +119,22 @@ export const useAuth = defineStore("auth", () => {
     } catch (e) {
       console.error("Error al cerrar sesión: ", e);
     } finally {
-      authData.value = null;
-      currentUser.value = null;
+      clearSession();
+      sessionExpiredMessage.value = "";
+      broadcastAuthEvent("session-cleared", "Sesión cerrada.");
     }
   };
 
   return {
     authData,
     currentUser,
+    sessionExpiredMessage,
     userDisplayName,
     userInitials,
     isAuthenticated,
     isRestoring,
     isReady,
+    clearSession,
     restoreSession,
     fetchCurrentUser,
     sendLoginData,
